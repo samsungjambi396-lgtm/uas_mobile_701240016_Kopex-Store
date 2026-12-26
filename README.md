@@ -1,85 +1,73 @@
-# KOPEX STORE — Aplikasi E-Commerce Distro (Flutter + REST API)
+﻿# KOPEX STORE - Aplikasi Toko Fashion (Flutter + REST API)
 
-Aplikasi mobile **KOPEX STORE** adalah etalase digital untuk distro/UMKM produk fashion yang menghubungkan katalog, favorit, keranjang, checkout, riwayat pesanan, dan pengelolaan status pesanan oleh admin dalam satu sistem berbasis **REST API**.
+Aplikasi mobile **KOPEX STORE** adalah etalase digital produk fashion basic wear yang menghubungkan katalog, favorit, keranjang, checkout, dan riwayat pesanan dalam satu sistem berbasis **REST API**.
 
 - **Mata kuliah**: Pemrograman Mobile (SIF65005), 4 SKS, Semester V
-- **Kelas**: `[ISI KELAS: SI 5A / 5B / 5C / 5D]`
-- **Nama**: `[ISI NAMA LENGKAP]` · **NIM**: `[ISI NIM]`
+- **Kelas**: `[ISI KELAS]`
+- **Nama**: `[ISI NAMA LENGKAP]` | **NIM**: `[ISI NIM]`
 - **Dosen pengampu**: Ahmad Nasukha, S.Hum., M.S.I
-- **Tema**: Toko online produk distro (katalog, detail, keranjang, checkout sederhana)
+- **Tema**: Toko online produk fashion lokal (katalog, detail, keranjang, checkout sederhana)
 
 ## Masalah yang Diselesaikan
-UMKM/distro fashion lokal umumnya masih memakai katalog manual (chat/buku catatan) tanpa stok real-time, keranjang, checkout, maupun pemantauan status pesanan. KOPEX STORE menyediakan etalase digital dengan katalog & filter, detail varian warna/ukuran sesuai stok server, favorit, keranjang dengan perhitungan subtotal/ongkir/total di server, checkout tervalidasi, riwayat pesanan, serta **panel admin** untuk mengubah status pesanan (`diproses → dikemas → dikirim → selesai` / `dibatalkan` dengan pengembalian stok).
+UMKM/distro fashion lokal umumnya masih memakai katalog manual (chat/galeri) tanpa detail varian, keranjang, checkout, maupun pemantauan status pesanan. KOPEX STORE menyediakan etalase digital dengan katalog & filter, detail varian warna/ukuran sesuai stok server, favorit, keranjang dengan perhitungan subtotal/ongkir/total di server, checkout tervalidasi, dan riwayat pesanan.
 
 ## Fitur Utama
-1. **Autentikasi**: register, login, logout, pemulihan sesi otomatis (`GET /auth/me`), Bearer JWT di `flutter_secure_storage`, `401` otomatis menghapus token & kembali ke login; validasi `422` per field.
-2. **Home & Katalog (Shop)**: hero, lookbook, 20 produk, pencarian debounce 300 ms, kategori, filter ukuran/harga, urutan; state `loading` / `empty` / `error + Coba Lagi`.
-3. **Detail Produk**: galeri geser `PageView` (`Model`, `Flat-Lay`, `Bahan`), pilihan warna & ukuran mengikuti stok riil server (stok 0 nonaktif), accordion bahan/ukuran/pengiriman, tombol **Simpan ke Tas**.
-4. **Favorit**: toggle tersimpan di server (`POST /favorites/toggle`), daftar `GET /favorites`, konsisten di Shop/Detail/Favorit.
-5. **Tas Belanja (CRUD lengkap)**: tambah, lihat, ubah qty (`PATCH`), **hapus dengan dialog konfirmasi** (`DELETE`); subtotal/ongkir/total selalu dari server.
-6. **Checkout**: form penerima (nama, WhatsApp, alamat) + validasi lokal & `422`, metode bayar `QRIS` / `Transfer Bank` / `COD`, `POST /orders`, layar sukses menampilkan `order_code`.
-7. **Akun & Riwayat**: profil, daftar `GET /orders`, detail `GET /orders/{id}`, refresh status, logout.
-8. **Panel Admin (web)**: login akun admin yang sama, filter & pencarian pesanan, ubah status dengan transisi tervalidasi, pembatalan otomatis mengembalikan stok.
+1. **Autentikasi**: register, login, logout, pemulihan sesi (`GET /auth/me`), Bearer token di `flutter_secure_storage`, respons `401` membersihkan sesi; validasi `422` per field.
+2. **Home & Katalog (Shop)**: hero, lookbook, katalog produk, pencarian, kategori, filter ukuran/harga, urutan; state `loading` / `empty` / `error + Coba Lagi`.
+3. **Detail Produk**: galeri geser `PageView`, pilihan warna & ukuran mengikuti stok server (stok 0 nonaktif), tombol simpan ke tas.
+4. **Favorit**: toggle tersimpan di server (`POST /favorites/toggle`), daftar favorit, konsisten di Shop/Detail/Favorit.
+5. **Tas Belanja (CRUD lengkap)**: tambah item, lihat keranjang, ubah qty (`PATCH`), hapus item dengan dialog konfirmasi (`DELETE`); subtotal/ongkir/total dari server.
+6. **Checkout**: form penerima (nama, WhatsApp, alamat) + validasi lokal & `422`, metode bayar `QRIS` / `Transfer Bank` / `COD`, layar sukses menampilkan kode pesanan.
+7. **Akun & Riwayat**: profil, daftar pesanan, detail pesanan + status, logout.
+8. **Optimasi**: thumbnail gambar, `CachedNetworkImage` + batas decode memori, cache header gambar (`max-age=7d`), pagination produk.
 
 ## Screenshot
-Simpan minimal 5 screenshot di folder `screenshots/` dan tampilkan di sini:
+Screenshot aplikasi ada di folder `screenshots/`.
 
 | Layar | File |
 |---|---|
-| Auth (Masuk/Daftar) | `screenshots/01-auth.png` |
-| Home | `screenshots/02-home.png` |
-| Shop + Filter | `screenshots/03-shop.png` |
-| Detail Produk | `screenshots/04-detail.png` |
-| Tas Belanja + Konfirmasi Hapus | `screenshots/05-bag.png` |
-| Checkout / Order Success | `screenshots/06-checkout.png` |
-| Akun / Riwayat Pesanan | `screenshots/07-account.png` |
-| Panel Admin (tambahan) | `screenshots/08-admin.png` |
-
-<!--
-![Auth](screenshots/01-auth.png)
-![Home](screenshots/02-home.png)
-![Shop](screenshots/03-shop.png)
-![Detail](screenshots/04-detail.png)
-![Tas](screenshots/05-bag.png)
--->
+| Home | `screenshots/Screenshot_2026-12-26-14-13-23-918_com.example.kopex_store.jpg` |
+| Shop / Katalog | `screenshots/Screenshot_2026-12-26-14-13-37-504_com.example.kopex_store.jpg` |
+| Detail Produk | `screenshots/Screenshot_2026-12-26-14-14-09-707_com.example.kopex_store.jpg` |
+| Tas Belanja | `screenshots/Screenshot_2026-12-26-14-14-22-275_com.example.kopex_store.jpg` |
+| Checkout | `screenshots/Screenshot_2026-12-26-14-14-34-619_com.example.kopex_store.jpg` |
+| Akun / Riwayat | `screenshots/Screenshot_2026-12-26-14-16-45-555_com.example.kopex_store.jpg` |
 
 ## Teknologi & Paket
-- **Flutter** 3.50.2 · **Dart** 3.14.2 · **Material 3** (import langsung `package:material_ui/material_ui.dart`).
-- **pub.dev**: `dio ^5.11.1`, `provider ^6.1.6`, `flutter_secure_storage ^11.2.0`, `cached_network_image ^4.1.2`, `google_fonts ^9.0.0`, `intl ^0.20.3`, `material_ui ^1.14.0`, `cupertino_icons ^1.0.8`; dev: `flutter_test`, `flutter_lints ^6.0.0`.
-- **Font**: *Instrument Serif* (judul/wordmark) & *Plus Jakarta Sans* (teks) melalui `google_fonts`.
-- **Backend** (`../kopex_backend`): Node.js ≥ 22.5 (modul bawaan `node:sqlite`), Express 5, `bcryptjs`, `jsonwebtoken`, `cors`, `dotenv`; SQLite file `data/kopex_store.sqlite`.
+- **Flutter** 3.x | **Dart** 3.x | **Material 3** (`material_ui`)
+- **Paket**: `dio`, `provider`, `flutter_secure_storage`, `cached_network_image`, `material_ui`, `cupertino_icons`; dev: `flutter_test`, `flutter_lints`
+- **Font lokal**: *Instrument Serif* (judul) & *Plus Jakarta Sans* (teks) via `assets/fonts/`
+- **Backend** (`kopex_backend/`): Node.js (ESM), Express 5, `better-sqlite3`, `bcryptjs`, `jsonwebtoken`, `cors`, `dotenv`, `compression`; SQLite file.
 - **Tanpa** Firebase, tanpa database lokal di Flutter, tanpa mock/hardcoded data di `lib/`.
 
 ## Struktur Folder
-```
+```text
 lib/
-  core/        config, network (api_client, api_exception), storage, theme, utils
-  models/      user_model, product_model, product_variant_model, cart_item_model, order_model
-  repositories/ auth, product, favorite, cart, order  (satu-satunya pemanggil ApiClient)
-  providers/   auth, product, favorite, cart, order    (state + notifyListeners)
-  screens/     auth, home, shop, product_detail, favorites, bag, checkout,
-               order_success, account, order_detail
-  widgets/     bottom_nav_bar, product_card, cart_action_button, price_summary,
-               color_swatch_row, size_selector, accordion_section, state_views
-test/          unit test repository/provider + widget test (60 test)
-assets/        sumber 41 foto JPG produk & banner (disalin backend saat seed)
+  core/        api_client.dart, theme.dart, helpers.dart
+  models.dart  model User/Product/Cart/Order + parsing JSON
+  providers/   auth_provider.dart, store_provider.dart
+  screens/     home, shop, product_detail, favorites, bag, checkout, profile
+  widgets/     bottom_nav_bar, product_card, state_views
+kopex_backend/ backend Express + SQLite + public/images + test
+test/          unit & widget test Flutter
+screenshots/   screenshot aplikasi
+assets/fonts/  font lokal
 ```
 
 ## Cara Menjalankan
 
 ### 1. Backend
 ```cmd
-cd "D:\project flutter\kopex_backend"
+cd kopex_backend
 npm install
 copy .env.example .env
 npm run seed
 npm start
 ```
-API aktif di `http://localhost:8000/api/v1` (`/health` untuk cek). Panel admin: `http://localhost:8000/admin`.
+API aktif di `http://localhost:8000/api/v1` (`/health` untuk cek).
 
 ### 2. Flutter
 ```cmd
-cd "D:\project flutter\kopex_store"
 flutter pub get
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
 ```
@@ -89,15 +77,15 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
 
 ### 3. Build APK Release
 ```cmd
-flutter build apk --release --dart-define=API_BASE_URL=https://<URL-API>/api/v1
+flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=https://<URL-API>/api/v1
 ```
-Hasil: `build/app/outputs/flutter-apk/app-release.apk`.
+Hasil: `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` (dan `app-armeabi-v7a-release.apk`).
 
 ### 4. Verifikasi
 ```cmd
-npm test          :: 9 test backend
-flutter analyze   :: 0 error
-flutter test      :: 60 test Flutter
+cd kopex_backend && npm test    :: 9 test backend
+flutter analyze --no-pub        :: 0 issue
+flutter test                    :: 39 test Flutter
 ```
 
 ## Akun Uji
@@ -106,30 +94,25 @@ flutter test      :: 60 test Flutter
 | Customer | `aurel@kopex.id` | `rahasia123` |
 | Admin | `admin@kopex.id` | `adminrahasia123` |
 
-*(Sandi juga tercantum di laporan PDF; jangan dikirim melalui Google Formulir.)*
-
 ## Tautan Luaran
-- **Repositori GitHub**: `[ISI TAUTAN: https://github.com/<user>/uas-mobile-<NIM>-kopex-store]`
+- **Repositori GitHub**: `[ISI TAUTAN]`
 - **APK Release (GitHub Releases `v1.0.0`)**: `[ISI TAUTAN]`
-- **Video Penjelasan (8–12 menit)**: `[ISI TAUTAN YouTube unlisted / Google Drive]`
+- **Video Penjelasan**: `[ISI TAUTAN YouTube unlisted / Google Drive]`
 - **Laporan PDF**: `Laporan_UAS_<NIM>_KopexStore.pdf`
 
 ## Kontrak API Ringkas (`/api/v1`)
-Amplop respons selalu `{ "success": true/false, "message": "...", "data": ... }`; error `422` memuat `"errors": { field: [pesan] }`.
+Amplop respons: `{ "success": true/false, "message": "...", "data": ... }`; error `422` memuat `"errors": { field: [pesan] }`.
 
 | Method | Path | Auth | Fungsi |
 |---|---|---|---|
-| POST/GET | `/auth/register`, `/auth/login`, `/auth/me`, `/auth/logout` | Bearer sebagian | Autentikasi |
-| GET | `/products`, `/products/:id` | – | Katalog + `gallery` + `variants` |
+| POST/GET | `/auth/register`, `/auth/login`, `/auth/me`, `/auth/logout` | Sebagian | Autentikasi |
+| GET | `/products`, `/products/:id` | - | Katalog + gallery + variants |
 | GET/POST | `/favorites`, `/favorites/toggle` | Bearer | Favorit |
-| GET/POST/PATCH/DELETE | `/cart`, `/cart/items`, `/cart/items/:id` | Bearer | Keranjang + hitungan server |
+| GET/POST/PATCH/DELETE | `/cart`, `/cart/items`, `/cart/items/:id` | Bearer | Keranjang |
 | POST/GET | `/orders`, `/orders/:id` | Bearer | Checkout & riwayat |
-| GET/PATCH | `/admin/orders`, `/admin/orders/:id/status` | Admin | Kelola status pesanan |
 
-Semua perhitungan harga (subtotal, ongkir flat Rp 15.000 / gratis ≥ Rp 500.000, total), pengecekan & pengurangan stok, serta transisi status dilakukan **di server**.
+Perhitungan harga (subtotal/ongkir/total), pengecekan & pengurangan stok, serta transisi status dilakukan di server.
 
-## Sumber Aset & Catatan Pemakaian AI
-- **Foto produk (41 JPG)** berasal dari folder `assets/` milik proyek ini (20 pasang `model` + `flat`, 864×1152, dan 1 banner 1344×756). Tidak ada gambar dari internet pihak ketiga.
-- **Ikon aplikasi**: monogram "K" buatan sendiri dengan palet warna tema (`#141413`, `#8B3A2B`).
-- **Paket & dokumentasi**: pub.dev (`dio`, `provider`, `flutter_secure_storage`, `cached_network_image`, `google_fonts`, `intl`, `material_ui`), dokumentasi resmi Flutter & Dart, Node.js `node:sqlite`, Express, Cloudflare Tunnel.
-- **Pemakaian AI**: asisten AI (OpenCode / Claude) dipakai untuk membantu menulis sebagian kode Flutter, backend, tes, dan dokumentasi. Seluruh kode telah ditinjau, diuji (`flutter analyze`, `flutter test`, `npm test`), dan diverifikasi langsung di HP Android fisik oleh mahasiswa; mahasiswa memahami dan mampu menjelaskan setiap bagian kode yang dikumpulkan. Rincian tercantum di Lampiran laporan PDF.
+## Catatan Aset & AI
+- Foto produk berasal dari aset proyek (`kopex_backend/public/images/kopex_store/`).
+- Pemakaian AI: asisten AI (OpenCode) dipakai untuk membantu sebagian penulisan kode, refactor, optimasi, tes, dan dokumentasi. Seluruh kode ditinjau, diuji (`flutter analyze`, `flutter test`, `npm test`), dan diverifikasi langsung; mahasiswa memahami dan mampu menjelaskan setiap bagian kode yang dikumpulkan.
