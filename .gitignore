@@ -1,4 +1,4 @@
-# Miscellaneous
+﻿# Miscellaneous
 *.class
 *.log
 *.pyc
@@ -46,3 +46,19 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Internal notes / local drafts
+agent_*.md
+plan_*.md
+UAS_Pemrograman_Mobile_*.pdf
+Laporan_UAS_DRAFT_*.pdf
+
+# Local source assets (not bundled by app)
+assets/banner/
+assets/celana/
+assets/hoodie/
+assets/kaos/
+assets/kemeja/
+assets/manifest.json
+assets/README.txt
+
