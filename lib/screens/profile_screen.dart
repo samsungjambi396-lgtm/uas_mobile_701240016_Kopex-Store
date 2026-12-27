@@ -7,6 +7,7 @@ import '../models.dart';
 import '../providers/auth_provider.dart';
 import '../providers/store_provider.dart';
 import '../widgets/state_views.dart';
+import 'admin_products_screen.dart';
 
 /// Tab Akun: form Masuk/Daftar untuk guest, profil & riwayat untuk user login.
 class ProfileScreen extends StatefulWidget {
@@ -417,6 +418,25 @@ class _AccountViewState extends State<_AccountView> {
                       ),
                     ),
                   ),
+                  if (auth.user?.role == 'admin')
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                        child: Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.inventory_2_outlined),
+                            title: const Text('Kelola Produk'),
+                            subtitle: const Text('Tambah, edit, hapus produk'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const AdminProductsScreen(),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),

@@ -487,4 +487,25 @@ class ApiClient {
   Future<dynamic> fetchOrders() => get('/orders');
 
   Future<dynamic> fetchOrder(String id) => get('/orders/$id');
+
+  // ---- /admin/products/* -------------------------------------------------
+
+  Future<dynamic> adminFetchProducts() => get('/admin/products');
+
+  Future<dynamic> adminCreateProduct(Map<String, dynamic> body) =>
+      post('/admin/products', data: body);
+
+  Future<dynamic> adminUpdateProduct(String id, Map<String, dynamic> body) =>
+      patch('/admin/products/$id', data: body);
+
+  Future<dynamic> adminDeleteProduct(String id) => delete('/admin/products/$id');
+
+  Future<String> adminUploadImage(String filePath) async {
+    final FormData form = FormData.fromMap(<String, dynamic>{
+      'image': await MultipartFile.fromFile(filePath),
+    });
+    final dynamic data = await post('/admin/uploads', data: form);
+    final Map<String, dynamic> json = JsonParsers.map(data);
+    return JsonParsers.str(json['url']);
+  }
 }
