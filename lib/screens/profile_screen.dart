@@ -487,6 +487,15 @@ class _AccountViewState extends State<_AccountView> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if ((user?.phone ?? '').isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 2),
+                  Text(
+                    user!.phone,
+                    style: theme.textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ],
             ),
           ),
