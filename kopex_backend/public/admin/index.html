@@ -134,11 +134,10 @@
                 <div><label>Harga (Rp)</label><input id="pPrice" type="number" min="1" required /></div>
                 <div><label>Harga coret (opsional)</label><input id="pCompareAt" type="number" min="0" /></div>
               </div>
-              <label>Gambar produk</label>
-              <img id="pPreview" class="preview hidden" alt="preview" />
-              <input id="pImageFile" type="file" accept="image/*" />
-              <input id="pImageUrl" type="hidden" />
-              <p class="meta" style="margin-top:-6px;">Pilih gambar lokal lalu otomatis diupload, atau biarkan gambar lama saat edit.</p>
+              <label>Gambar produk (maks 3)</label>
+              <div id="pPreviewList" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;"></div>
+              <input id="pImageFile" type="file" accept="image/*" multiple />
+              <p class="meta" style="margin-top:-6px;">Pilih 1-3 gambar lokal. Gambar otomatis diupload. Bisa hapus sebelum simpan.</p>
               <div class="row">
                 <div><label>Warna</label><input id="pColor" value="Hitam" /></div>
                 <div><label>Kode warna hex</label><input id="pColorHex" value="#141413" /></div>
@@ -170,6 +169,7 @@
       let token = sessionStorage.getItem('kopex_store_admin_token') || '';
       let user = null;
       let products = [];
+      let productImages = []; // [{url, thumbnail_url}]
 
       const $ = (id) => document.getElementById(id);
       const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -271,11 +271,13 @@
       }
 
       function renderProduct(p) {
-        const img = (p.thumbnail_url || (p.images && p.images[0]) || '');
+        const full = (p.images && p.images[0]) || '';
+        const thumb = p.thumbnail_url || '';
+        const img = thumb || full;
         const v = (p.variants && p.variants[0]) || {};
         const stock = (p.variants || []).reduce((a,b)=>a + Number(b.stock||0), 0);
         return '<article class="product">' +
-          (img ? '<img src="' + esc(img) + '" alt="">' : '<img alt="">') +
+          (img ? '<img src="' + esc(img) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(full) + '\'">' : '<img alt="">') +
           '<div class="info">' +
             '<div class="name">' + esc(p.name) + '</div>' +
             '<div class="meta">' + esc(p.category) + ' • ' + rupiah(p.price) + (p.compare_at_price>p.price ? ' <s>' + rupiah(p.compare_at_price) + '</s>' : '') + '</div>' +
@@ -286,6 +288,20 @@
             '</div>' +
           '</div>' +
         '</article>';
+      }
+
+      function renderImagePreviews() {
+        const wrap = $('pPreviewList');
+        if (!productImages.length) {
+          wrap.innerHTML = '<div class="meta">Belum ada gambar.</div>';
+          return;
+        }
+        wrap.innerHTML = productImages.map((img, idx) => `
+          <div style="position:relative;width:96px;">
+            <img src="${esc(img.url)}" alt="gambar ${idx+1}" style="width:96px;height:128px;object-fit:cover;border-radius:8px;border:1px solid var(--border);background:#fff;display:block;" onerror="this.onerror=null;this.src='${esc(img.thumbnail_url || '')}'">
+            <button type="button" data-remove-img="${idx}" style="position:absolute;top:4px;right:4px;border:none;background:rgba(20,20,19,.75);color:#fff;width:24px;height:24px;border-radius:999px;cursor:pointer;line-height:24px;padding:0;">×</button>
+          </div>
+        `).join('');
       }
 
       function openProductForm(product) {
@@ -302,10 +318,12 @@
         $('pColorHex').value = v.color_hex || '#141413';
         $('pSize').value = v.size || 'M';
         $('pStock').value = v.stock ?? 10;
-        const img = product?.image_url || (product?.images && product.images[0]) || '';
-        $('pImageUrl').value = img;
-        if (img) { $('pPreview').src = img; $('pPreview').classList.remove('hidden'); }
-        else { $('pPreview').src=''; $('pPreview').classList.add('hidden'); }
+        const gallery = Array.isArray(product?.gallery) && product.gallery.length ? product.gallery : null;
+        const imgs = gallery
+          ? gallery.map((g) => ({ url: g.url, thumbnail_url: g.thumbnail_url || g.url }))
+          : (Array.isArray(product?.images) ? product.images : []).map((url) => ({ url, thumbnail_url: url }));
+        productImages = imgs.slice(0, 3);
+        renderImagePreviews();
         $('pImageFile').value = '';
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -314,8 +332,9 @@
         $('productFormWrap').classList.add('hidden');
         $('productForm').reset();
         $('productId').value = '';
-        $('pImageUrl').value = '';
-        $('pPreview').src=''; $('pPreview').classList.add('hidden');
+        productImages = [];
+        renderImagePreviews();
+        $('pImageFile').value = '';
       }
 
       $('loginForm').addEventListener('submit', async (e) => {
@@ -357,32 +376,46 @@
       $('cancelProductBtn').addEventListener('click', closeProductForm);
 
       $('pImageFile').addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
         clearMessages();
+        const remaining = Math.max(0, 3 - productImages.length);
+        const picked = files.slice(0, remaining);
+        if (!picked.length) { showError('Maksimal 3 gambar. Hapus dulu salah satu gambar.'); e.target.value=''; return; }
+        if (files.length > remaining) showError('Hanya ' + picked.length + ' gambar yang diupload (maks total 3).');
         const fd = new FormData();
-        fd.append('image', file);
+        for (const file of picked) fd.append('images', file);
         try {
           const data = await api('/admin/uploads', { method: 'POST', body: fd });
-          $('pImageUrl').value = data.url;
-          $('pPreview').src = data.url;
-          $('pPreview').classList.remove('hidden');
-          showSuccess('Gambar berhasil diupload.');
+          const items = Array.isArray(data.items) && data.items.length ? data.items : [{ url: data.url, thumbnail_url: data.thumbnail_url || data.url }];
+          productImages = productImages.concat(items).slice(0, 3);
+          renderImagePreviews();
+          showSuccess(items.length + ' gambar berhasil diupload.');
         } catch (err) { showError(err.message); }
+        e.target.value = '';
+      });
+
+      $('pPreviewList').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-remove-img]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.removeImg);
+        if (Number.isNaN(idx)) return;
+        productImages.splice(idx, 1);
+        renderImagePreviews();
       });
 
       $('productForm').addEventListener('submit', async (e) => {
         e.preventDefault(); clearMessages();
         const id = $('productId').value.trim();
-        const imageUrl = $('pImageUrl').value.trim();
-        if (!imageUrl) { showError('Pilih gambar produk dulu.'); return; }
+        if (!productImages.length) { showError('Pilih minimal 1 gambar produk.'); return; }
+        const viewTypes = ['model', 'flatlay', 'fabric'];
         const body = {
           name: $('pName').value.trim(),
           category: $('pCategory').value.trim(),
           description: $('pDescription').value.trim(),
           price: Number($('pPrice').value || 0),
           compare_at_price: Number($('pCompareAt').value || 0),
-          images: [{ url: imageUrl, view_type: 'model' }],
+          images: productImages.slice(0, 3).map((img, i) => ({ url: img.url, view_type: viewTypes[i] || 'model' })),
           variants: [{
             color: $('pColor').value.trim() || 'Default',
             color_hex: $('pColorHex').value.trim() || '#141413',

@@ -1,6 +1,7 @@
 ﻿import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 import multer from 'multer';
 import { Router } from 'express';
@@ -17,7 +18,30 @@ router.use(auth, admin);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadDir = path.join(__dirname, '..', '..', 'public', 'images', 'kopex_store', 'uploads');
+const uploadThumbDir = path.join(__dirname, '..', '..', 'public', 'images', 'kopex_store', 'thumbs', 'uploads');
 fs.mkdirSync(uploadDir, { recursive: true });
+fs.mkdirSync(uploadThumbDir, { recursive: true });
+
+function makeThumb(fileName) {
+  const src = path.join(uploadDir, fileName);
+  const dst = path.join(uploadThumbDir, fileName);
+  const script = `
+from PIL import Image, ImageOps
+import sys, os
+src, dst = sys.argv[1], sys.argv[2]
+img = Image.open(src).convert('RGB')
+img = ImageOps.fit(img, (432, 576), Image.Resampling.LANCZOS, centering=(0.5, 0.2))
+ext = os.path.splitext(dst)[1].lower()
+if ext in ('.jpg', '.jpeg'):
+    img.save(dst, 'JPEG', quality=82, optimize=True)
+elif ext == '.webp':
+    img.save(dst, 'WEBP', quality=82)
+else:
+    img.save(dst, 'PNG', optimize=True)
+`;
+  const r = spawnSync('python', ['-c', script, src, dst], { encoding: 'utf8' });
+  return r.status === 0;
+}
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
@@ -61,15 +85,28 @@ const orderStatement = db.prepare(`
 
 // ---- Upload gambar ---------------------------------------------------------
 router.post('/uploads', (req, res) => {
-  upload.single('image')(req, res, (err) => {
+  const handler = upload.fields([{ name: 'images', maxCount: 3 }, { name: 'image', maxCount: 1 }]);
+  handler(req, res, (err) => {
     if (err) {
       if (err instanceof HttpError) return res.status(err.status).json({ success: false, message: err.message, errors: err.errors });
       if (err.code === 'LIMIT_FILE_SIZE') return res.status(422).json({ success: false, message: 'Validasi gagal.', errors: { image: ['Ukuran gambar maksimal 5MB.'] } });
+      if (err.code === 'LIMIT_UNEXPECTED_FILE') return res.status(422).json({ success: false, message: 'Validasi gagal.', errors: { image: ['Maksimal 3 gambar.'] } });
       return res.status(400).json({ success: false, message: err.message || 'Upload gagal.' });
     }
-    if (!req.file) return res.status(422).json({ success: false, message: 'Validasi gagal.', errors: { image: ['Gambar wajib dipilih.'] } });
-    const url = `/images/kopex_store/uploads/${req.file.filename}`;
-    return ok(res, { url }, 'Gambar berhasil diupload.', 201);
+    const files = [
+      ...((req.files?.images) || []),
+      ...((req.files?.image) || []),
+    ];
+    if (files.length === 0) return res.status(422).json({ success: false, message: 'Validasi gagal.', errors: { image: ['Gambar wajib dipilih.'] } });
+
+    const items = files.map((file) => {
+      const thumbOk = makeThumb(file.filename);
+      const url = `/images/kopex_store/uploads/${file.filename}`;
+      const thumbnail_url = thumbOk ? `/images/kopex_store/thumbs/uploads/${file.filename}` : url;
+      return { url, thumbnail_url };
+    });
+
+    return ok(res, { url: items[0].url, thumbnail_url: items[0].thumbnail_url, items }, 'Gambar berhasil diupload.', 201);
   });
 });
 
@@ -139,7 +176,8 @@ router.get('/products', (_req, res) => {
 
 router.post('/products', (req, res) => {
   const data = validateProduct(req.body ?? {});
-  const tx = db.transaction(() => {
+  db.exec('BEGIN IMMEDIATE');
+  try {
     const slug = `${slugify(data.name)}-${Date.now().toString().slice(-5)}`;
     const result = db.prepare(`
       INSERT INTO products (name, slug, category, description, price, compare_at_price)
@@ -150,10 +188,13 @@ router.post('/products', (req, res) => {
     const varStmt = db.prepare('INSERT INTO product_variants (product_id, color, color_hex, size, stock, price) VALUES (?, ?, ?, ?, ?, ?)');
     for (const img of data.images) imgStmt.run(id, img.url, img.view_type, img.position);
     for (const v of data.variants) varStmt.run(id, v.color, v.color_hex, v.size, v.stock, v.price);
-    return db.prepare('SELECT * FROM products WHERE id = ?').get(id);
-  });
-  const row = tx();
-  ok(res, mapProduct(row, req), 'Produk berhasil ditambahkan.', 201);
+    const row = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
+    db.exec('COMMIT');
+    ok(res, mapProduct(row, req), 'Produk berhasil ditambahkan.', 201);
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 });
 
 router.patch('/products/:id', (req, res) => {
@@ -161,7 +202,8 @@ router.patch('/products/:id', (req, res) => {
   const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
   if (!existing) throw new HttpError(404, 'Produk tidak ditemukan.');
   const data = validateProduct(req.body ?? {});
-  const tx = db.transaction(() => {
+  db.exec('BEGIN IMMEDIATE');
+  try {
     db.prepare(`
       UPDATE products SET name=?, category=?, description=?, price=?, compare_at_price=? WHERE id=?
     `).run(data.name, data.category, data.description, data.price, data.compare_at_price, id);
@@ -171,10 +213,13 @@ router.patch('/products/:id', (req, res) => {
     const varStmt = db.prepare('INSERT INTO product_variants (product_id, color, color_hex, size, stock, price) VALUES (?, ?, ?, ?, ?, ?)');
     for (const img of data.images) imgStmt.run(id, img.url, img.view_type, img.position);
     for (const v of data.variants) varStmt.run(id, v.color, v.color_hex, v.size, v.stock, v.price);
-    return db.prepare('SELECT * FROM products WHERE id = ?').get(id);
-  });
-  const row = tx();
-  ok(res, mapProduct(row, req), 'Produk berhasil diperbarui.');
+    const row = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
+    db.exec('COMMIT');
+    ok(res, mapProduct(row, req), 'Produk berhasil diperbarui.');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 });
 
 router.delete('/products/:id', (req, res) => {
@@ -189,14 +234,18 @@ router.delete('/products/:id', (req, res) => {
   if ((used?.n ?? 0) > 0) {
     throw new HttpError(409, 'Produk tidak bisa dihapus karena sudah pernah dipesan.');
   }
-  const tx = db.transaction(() => {
+  db.exec('BEGIN IMMEDIATE');
+  try {
     db.prepare('DELETE FROM cart_items WHERE product_variant_id IN (SELECT id FROM product_variants WHERE product_id = ?)').run(id);
     db.prepare('DELETE FROM favorites WHERE product_id = ?').run(id);
     db.prepare('DELETE FROM product_variants WHERE product_id = ?').run(id);
     db.prepare('DELETE FROM product_images WHERE product_id = ?').run(id);
     db.prepare('DELETE FROM products WHERE id = ?').run(id);
-  });
-  tx();
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
   ok(res, null, 'Produk berhasil dihapus.');
 });
 

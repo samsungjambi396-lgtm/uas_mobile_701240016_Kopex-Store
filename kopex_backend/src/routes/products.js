@@ -1,7 +1,14 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { Router } from 'express';
 
 import { db } from '../db.js';
 import { HttpError, ok } from '../utils/http.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const publicImagesDir = path.join(__dirname, '..', '..', 'public', 'images');
 
 const router = Router();
 
@@ -28,9 +35,17 @@ export function absoluteUrl(req, url) {
 export function thumbnailUrl(url) {
   if (!url) return null;
   const text = String(url);
-  return text.includes('/images/kopex_store/')
-    ? text.replace('/images/kopex_store/', '/images/kopex_store/thumbs/')
-    : text;
+  if (!text.includes('/images/kopex_store/')) return text;
+  const thumb = text.replace('/images/kopex_store/', '/images/kopex_store/thumbs/');
+  // Uploads: pakai thumb jika sudah ada, kalau belum fallback ke gambar asli.
+  if (text.includes('/images/kopex_store/uploads/')) {
+    const rel = thumb.split('/images/')[1];
+    if (rel) {
+      const disk = path.join(publicImagesDir, rel.replaceAll('/', path.sep));
+      if (!fs.existsSync(disk)) return text;
+    }
+  }
+  return thumb;
 }
 
 export function mapProduct(row, req, isFavorite = false) {
