@@ -66,10 +66,16 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> register({
     required String name,
     required String email,
+    required String phone,
     required String password,
   }) =>
       _authenticate(
-        () => _api.register(name: name, email: email, password: password),
+        () => _api.register(
+          name: name,
+          email: email,
+          phone: phone,
+          password: password,
+        ),
       );
 
   Future<bool> _authenticate(Future<AuthResult> Function() run) async {

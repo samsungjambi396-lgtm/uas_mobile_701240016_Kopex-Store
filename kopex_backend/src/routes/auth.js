@@ -29,7 +29,7 @@ function publicUser(row) {
 router.post(
   '/register',
   asyncHandler(async (req, res) => {
-    const { name, email, password } = req.body ?? {};
+    const { name, email, password, phone } = req.body ?? {};
     const errors = {};
 
     if (typeof name !== 'string' || name.trim().length < 2) {
@@ -37,6 +37,11 @@ router.post(
     }
     if (typeof email !== 'string' || !emailPattern.test(email.trim())) {
       errors.email = ['Format email tidak valid.'];
+    }
+    const phoneDigits = String(phone ?? '').replace(/\D/g, '');
+    if (phoneDigits.length < 9 || phoneDigits.length > 15 ||
+        (!phoneDigits.startsWith('0') && !phoneDigits.startsWith('62'))) {
+      errors.phone = ['Nomor WhatsApp tidak valid.'];
     }
     if (typeof password !== 'string' || password.length < 6) {
       errors.password = ['Kata sandi minimal 6 karakter.'];
@@ -54,8 +59,8 @@ router.post(
 
     const hash = await bcrypt.hash(password, 10);
     const result = db
-      .prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)')
-      .run(name.trim(), cleanEmail, hash);
+      .prepare('INSERT INTO users (name, email, phone, password_hash) VALUES (?, ?, ?, ?)')
+      .run(name.trim(), cleanEmail, phoneDigits, hash);
     const user = db
       .prepare('SELECT * FROM users WHERE id = ?')
       .get(Number(result.lastInsertRowid));

@@ -307,6 +307,7 @@ class ApiClient {
   Future<AuthResult> register({
     required String name,
     required String email,
+    required String phone,
     required String password,
   }) async {
     final dynamic data = await post(
@@ -314,6 +315,7 @@ class ApiClient {
       data: <String, dynamic>{
         'name': name,
         'email': email,
+        'phone': phone,
         'password': password,
       },
     );

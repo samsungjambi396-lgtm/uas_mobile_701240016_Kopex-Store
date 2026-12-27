@@ -77,6 +77,7 @@ class _AuthViewState extends State<_AuthView>
   final TextEditingController _loginPassword = TextEditingController();
   final TextEditingController _registerName = TextEditingController();
   final TextEditingController _registerEmail = TextEditingController();
+  final TextEditingController _registerPhone = TextEditingController();
   final TextEditingController _registerPassword = TextEditingController();
   final TextEditingController _registerConfirmation = TextEditingController();
 
@@ -96,6 +97,7 @@ class _AuthViewState extends State<_AuthView>
     _loginPassword.dispose();
     _registerName.dispose();
     _registerEmail.dispose();
+    _registerPhone.dispose();
     _registerPassword.dispose();
     _registerConfirmation.dispose();
     super.dispose();
@@ -116,6 +118,7 @@ class _AuthViewState extends State<_AuthView>
     final bool ok = await auth.register(
       name: _registerName.text.trim(),
       email: _registerEmail.text.trim(),
+      phone: _registerPhone.text.trim(),
       password: _registerPassword.text,
     );
     if (ok && mounted) {
@@ -244,6 +247,15 @@ class _AuthViewState extends State<_AuthView>
             auth: auth,
             keyboardType: TextInputType.emailAddress,
             validator: Validators.email,
+          ),
+          const SizedBox(height: 16),
+          _field(
+            label: 'Nomor WhatsApp',
+            controller: _registerPhone,
+            errorKey: 'phone',
+            auth: auth,
+            keyboardType: TextInputType.phone,
+            validator: Validators.whatsapp,
           ),
           const SizedBox(height: 16),
           _field(
