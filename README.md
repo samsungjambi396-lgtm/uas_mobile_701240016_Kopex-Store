@@ -3,8 +3,8 @@
 Aplikasi mobile **KOPEX STORE** adalah etalase digital produk fashion basic wear yang menghubungkan katalog, favorit, keranjang, checkout, dan riwayat pesanan dalam satu sistem berbasis **REST API**.
 
 - **Mata kuliah**: Pemrograman Mobile (SIF65005), 4 SKS, Semester V
-- **Kelas**: `[ISI KELAS]`
-- **Nama**: `[ISI NAMA LENGKAP]` | **NIM**: `[ISI NIM]`
+- **Kelas**: 5A Sistem informasi
+- **Nama**: Riyansyah sawalludin | **NIM**: 701240016
 - **Dosen pengampu**: Ahmad Nasukha, S.Hum., M.S.I
 - **Tema**: Toko online produk fashion lokal (katalog, detail, keranjang, checkout sederhana)
 
