@@ -12,7 +12,6 @@ class StoreProvider extends ChangeNotifier {
   StoreProvider(this._api);
 
   final ApiClient _api;
-  ApiClient get api => _api;
 
   // ---- Produk ------------------------------------------------------------
 
