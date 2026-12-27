@@ -123,6 +123,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       paymentMethod: _paymentMethod,
     );
     if (!mounted || order == null) return;
+    await context.read<AuthProvider>().syncPhone(_phone.text.trim());
 
     store.clearCart();
     await _showOrderSuccess(order);

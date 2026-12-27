@@ -109,4 +109,21 @@ router.get('/me', auth, (req, res) => {
   ok(res, req.user, 'OK');
 });
 
+router.patch(
+  '/me',
+  auth,
+  asyncHandler(async (req, res) => {
+    const phoneDigits = String(req.body?.phone ?? '').replace(/\D/g, '');
+    if (phoneDigits.length < 9 || phoneDigits.length > 15 ||
+        (!phoneDigits.startsWith('0') && !phoneDigits.startsWith('62'))) {
+      throw new HttpError(422, 'Validasi gagal.', {
+        phone: ['Nomor WhatsApp tidak valid.'],
+      });
+    }
+    db.prepare('UPDATE users SET phone = ? WHERE id = ?').run(phoneDigits, req.user.id);
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+    ok(res, publicUser(user), 'Profil diperbarui.');
+  }),
+);
+
 export default router;

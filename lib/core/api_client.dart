@@ -343,6 +343,9 @@ class ApiClient {
 
   Future<User> me() async => User.fromJson(_unwrapUser(await get('/auth/me')));
 
+  Future<User> updatePhone(String phone) async =>
+      User.fromJson(_unwrapUser(await patch('/auth/me', data: <String, dynamic>{'phone': phone})));
+
   static AuthResult _parseAuth(dynamic data) {
     final Map<String, dynamic> json = JsonParsers.map(data);
     final dynamic token = JsonParsers.firstOf(json, <String>[

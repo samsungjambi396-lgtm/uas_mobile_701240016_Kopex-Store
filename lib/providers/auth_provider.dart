@@ -128,6 +128,18 @@ class AuthProvider extends ChangeNotifier {
     _reset(status: AuthStatus.unauthenticated);
   }
 
+  /// Simpan nomor HP ke profil (dipakai setelah checkout agar prefill konsisten).
+  Future<void> syncPhone(String phone) async {
+    final String clean = phone.trim();
+    if (clean.isEmpty || _user?.phone == clean) return;
+    try {
+      _user = await _api.updatePhone(clean);
+      notifyListeners();
+    } catch (_) {
+      // Best-effort: checkout tetap berhasil walau sinkron profil gagal.
+    }
+  }
+
   /// Dipanggil ketika ApiClient mendeteksi 401 di request mana pun.
   void expireSession() {
     if (_status == AuthStatus.unauthenticated) return;
